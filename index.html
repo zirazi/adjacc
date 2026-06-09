@@ -1,0 +1,755 @@
+<link
+  href="https://fonts.googleapis.com/css2?family=Comic+Neue:wght@400;700&display=swap"
+  rel="stylesheet"
+/>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  .app {
+    font-family: "Comic Sans MS", "Comic Neue", cursive, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: transparent;
+    user-select: none;
+    cursor: pointer;
+  }
+  .compteur {
+    font-size: 1.2rem;
+    color: #aaa;
+    margin-bottom: 2rem;
+    letter-spacing: 2px;
+  }
+  .carte {
+    width: 100%;
+    max-width: 700px;
+    min-height: 340px;
+    background: #fff;
+    border-radius: 28px;
+    border: 3px solid #e0d0ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2.5rem 2rem;
+    gap: 1.5rem;
+    transition: border-color 0.3s;
+    box-shadow: 0 6px 32px #b094e820;
+  }
+  .carte.revele {
+    border-color: #5533aa;
+  }
+  .gn {
+    font-size: 2.6rem;
+    font-weight: 700;
+    color: #222;
+    text-align: center;
+    line-height: 1.2;
+  }
+  .gn .points {
+    color: #5533aa;
+  }
+  .adj-base {
+    font-size: 2.2rem;
+    color: #888;
+    background: #f3f0ff;
+    border-radius: 12px;
+    padding: 0.4rem 1.2rem;
+  }
+  .adj-base strong {
+    color: #5533aa;
+  }
+  .sep {
+    width: 60px;
+    height: 3px;
+    background: #e0d0ff;
+    border-radius: 4px;
+  }
+  .reponse-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    animation: apparait 0.35s ease;
+  }
+  @keyframes apparait {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .reponse-mot {
+    font-size: 3rem;
+    font-weight: 700;
+    color: #5533aa;
+    text-align: center;
+  }
+  .lettre-marquee {
+    display: inline-block;
+    background: #7ff425;
+    border-radius: 6px;
+    padding: 0 5px;
+    color: #050505;
+  }
+  .justif {
+    font-size: 1.15rem;
+    color: #555;
+    background: #fffde7;
+    border-left: 4px solid #f9c846;
+    border-radius: 0 10px 10px 0;
+    padding: 0.6rem 1.1rem;
+    text-align: center;
+    max-width: 500px;
+  }
+  .justif .genre {
+    color: #5533aa;
+    font-weight: 700;
+  }
+  .consigne {
+    margin-top: 2rem;
+    font-size: 1.1rem;
+    color: #bbb;
+    text-align: center;
+  }
+  .progress {
+    display: flex;
+    gap: 8px;
+    margin-top: 1.5rem;
+  }
+  .dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #e0d0ff;
+    transition: background 0.3s;
+  }
+  .dot.fait {
+    background: #5533aa;
+  }
+</style>
+
+<div class="app" id="app" onclick="handleClick()">
+  <div class="compteur" id="compteur">1 / 10</div>
+  <div class="carte" id="carte">
+    <div class="gn" id="gn-affiche"></div>
+    <div class="adj-base" id="adj-affiche"></div>
+    <div class="sep"></div>
+    <div class="reponse-zone" id="reponse-zone" style="display: none">
+      <div class="reponse-mot" id="reponse-mot"></div>
+      <div class="justif" id="justif"></div>
+    </div>
+  </div>
+  <div class="consigne" id="consigne">👆 Clique pour voir la réponse</div>
+  <div class="progress" id="progress"></div>
+</div>
+
+<script>
+  // Banque de 50 exercices : GN cohérents avec l'adjectif
+  const banque = [
+    // animaux
+    {
+      gn: "Le chat",
+      adj_ms: "roux",
+      reponse: "roux",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "La chatte",
+      adj_ms: "roux",
+      reponse: "rousse",
+      marqueur: "se",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les chats",
+      adj_ms: "roux",
+      reponse: "roux",
+      marqueur: "",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La grenouille",
+      adj_ms: "vert",
+      reponse: "verte",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les grenouilles",
+      adj_ms: "vert",
+      reponse: "vertes",
+      marqueur: "es",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le loup",
+      adj_ms: "gris",
+      reponse: "gris",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les loups",
+      adj_ms: "gris",
+      reponse: "gris",
+      marqueur: "",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La louve",
+      adj_ms: "gris",
+      reponse: "grise",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Le renard",
+      adj_ms: "rusé",
+      reponse: "rusé",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "La renarde",
+      adj_ms: "rusé",
+      reponse: "rusée",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les renards",
+      adj_ms: "rusé",
+      reponse: "rusés",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "Le chien",
+      adj_ms: "fidèle",
+      reponse: "fidèle",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "La chienne",
+      adj_ms: "fidèle",
+      reponse: "fidèle",
+      marqueur: "",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les chiens",
+      adj_ms: "fidèle",
+      reponse: "fidèles",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "L'oiseau",
+      adj_ms: "coloré",
+      reponse: "coloré",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les oiseaux",
+      adj_ms: "coloré",
+      reponse: "colorés",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La pie",
+      adj_ms: "noir",
+      reponse: "noire",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les pies",
+      adj_ms: "noir",
+      reponse: "noires",
+      marqueur: "es",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le lapin",
+      adj_ms: "blanc",
+      reponse: "blanc",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les lapins",
+      adj_ms: "blanc",
+      reponse: "blancs",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La lapine",
+      adj_ms: "blanc",
+      reponse: "blanche",
+      marqueur: "he",
+      gnTexte: "féminin singulier",
+    },
+    // nature
+    {
+      gn: "La fleur",
+      adj_ms: "parfumé",
+      reponse: "parfumée",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les fleurs",
+      adj_ms: "parfumé",
+      reponse: "parfumées",
+      marqueur: "es",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le rosier",
+      adj_ms: "fleuri",
+      reponse: "fleuri",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les rosiers",
+      adj_ms: "fleuri",
+      reponse: "fleuris",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La rose",
+      adj_ms: "épineux",
+      reponse: "épineuse",
+      marqueur: "se",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les roses",
+      adj_ms: "épineux",
+      reponse: "épineuses",
+      marqueur: "ses",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "La forêt",
+      adj_ms: "sombre",
+      reponse: "sombre",
+      marqueur: "",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les forêts",
+      adj_ms: "sombre",
+      reponse: "sombres",
+      marqueur: "s",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le nuage",
+      adj_ms: "gris",
+      reponse: "gris",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les nuages",
+      adj_ms: "gris",
+      reponse: "gris",
+      marqueur: "",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La montagne",
+      adj_ms: "enneigé",
+      reponse: "enneigée",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les montagnes",
+      adj_ms: "enneigé",
+      reponse: "enneigées",
+      marqueur: "es",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le lac",
+      adj_ms: "calme",
+      reponse: "calme",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les lacs",
+      adj_ms: "calme",
+      reponse: "calmes",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La rivière",
+      adj_ms: "calme",
+      reponse: "calme",
+      marqueur: "",
+      gnTexte: "féminin singulier",
+    },
+    // objets / nourriture
+    {
+      gn: "La pomme",
+      adj_ms: "rouge",
+      reponse: "rouge",
+      marqueur: "",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les pommes",
+      adj_ms: "rouge",
+      reponse: "rouges",
+      marqueur: "s",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le gâteau",
+      adj_ms: "délicieux",
+      reponse: "délicieux",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les gâteaux",
+      adj_ms: "délicieux",
+      reponse: "délicieux",
+      marqueur: "",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La tarte",
+      adj_ms: "délicieux",
+      reponse: "délicieuse",
+      marqueur: "se",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les tartes",
+      adj_ms: "délicieux",
+      reponse: "délicieuses",
+      marqueur: "ses",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le manteau",
+      adj_ms: "chaud",
+      reponse: "chaud",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les manteaux",
+      adj_ms: "chaud",
+      reponse: "chauds",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La veste",
+      adj_ms: "chaud",
+      reponse: "chaude",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les vestes",
+      adj_ms: "chaud",
+      reponse: "chaudes",
+      marqueur: "es",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le livre",
+      adj_ms: "passionnant",
+      reponse: "passionnant",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les livres",
+      adj_ms: "passionnant",
+      reponse: "passionnants",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "L'histoire",
+      adj_ms: "passionnant",
+      reponse: "passionnante",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les histoires",
+      adj_ms: "passionnant",
+      reponse: "passionnantes",
+      marqueur: "es",
+      gnTexte: "féminin pluriel",
+    },
+    // personnes / personnages
+    {
+      gn: "Le sorcier",
+      adj_ms: "méchant",
+      reponse: "méchant",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "La sorcière",
+      adj_ms: "méchant",
+      reponse: "méchante",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les sorcières",
+      adj_ms: "méchant",
+      reponse: "méchantes",
+      marqueur: "es",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le chevalier",
+      adj_ms: "courageux",
+      reponse: "courageux",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les chevaliers",
+      adj_ms: "courageux",
+      reponse: "courageux",
+      marqueur: "",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La princesse",
+      adj_ms: "courageux",
+      reponse: "courageuse",
+      marqueur: "se",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les princesses",
+      adj_ms: "courageux",
+      reponse: "courageuses",
+      marqueur: "ses",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "Le géant",
+      adj_ms: "grand",
+      reponse: "grand",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les géants",
+      adj_ms: "grand",
+      reponse: "grands",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+    {
+      gn: "La fée",
+      adj_ms: "petit",
+      reponse: "petite",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les fées",
+      adj_ms: "petit",
+      reponse: "petites",
+      marqueur: "es",
+      gnTexte: "féminin pluriel",
+    },
+    // ciel / météo
+    {
+      gn: "Le soleil",
+      adj_ms: "brillant",
+      reponse: "brillant",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "L'étoile",
+      adj_ms: "brillant",
+      reponse: "brillante",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Les étoiles",
+      adj_ms: "brillant",
+      reponse: "brillantes",
+      marqueur: "es",
+      gnTexte: "féminin pluriel",
+    },
+    {
+      gn: "La lune",
+      adj_ms: "rond",
+      reponse: "ronde",
+      marqueur: "e",
+      gnTexte: "féminin singulier",
+    },
+    {
+      gn: "Le ballon",
+      adj_ms: "rond",
+      reponse: "rond",
+      marqueur: "",
+      gnTexte: "masculin singulier",
+    },
+    {
+      gn: "Les ballons",
+      adj_ms: "rond",
+      reponse: "ronds",
+      marqueur: "s",
+      gnTexte: "masculin pluriel",
+    },
+  ];
+
+  const NB = 10;
+  let session = [];
+  let index = 0;
+  let revele = false;
+  let termine = false;
+
+  function melanger(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function nouvelleSession() {
+    session = melanger(banque).slice(0, NB);
+    index = 0;
+    revele = false;
+    termine = false;
+  }
+
+  function metEnEvidence(reponse, marqueur) {
+    if (!marqueur) return reponse;
+    const base = reponse.slice(0, reponse.length - marqueur.length);
+    return base + '<span class="lettre-marquee">' + marqueur + "</span>";
+  }
+
+  function afficherExo(i) {
+    const ex = session[i];
+    const gnEl = document.getElementById("gn-affiche");
+    gnEl.innerHTML = ex.gn + ' <span class="points">…</span>';
+    document.getElementById("adj-affiche").innerHTML =
+      "adjectif : <strong>" + ex.adj_ms + "</strong>";
+    document.getElementById("reponse-zone").style.display = "none";
+    document.getElementById("carte").classList.remove("revele");
+    document.getElementById("compteur").textContent = i + 1 + " / " + NB;
+    document.getElementById("consigne").innerHTML =
+      "👆 Clique pour voir la réponse";
+    majProgress();
+  }
+
+  function afficherReponse(i) {
+    const ex = session[i];
+    document.getElementById("reponse-mot").innerHTML = metEnEvidence(
+      ex.reponse,
+      ex.marqueur,
+    );
+    document.getElementById("justif").innerHTML =
+      'Groupe nominal <span class="genre">' +
+      ex.gnTexte +
+      "</span><br>→ on écrit <strong>" +
+      metEnEvidence(ex.reponse, ex.marqueur) +
+      "</strong>";
+    document.getElementById("reponse-zone").style.display = "flex";
+    document.getElementById("carte").classList.add("revele");
+    document.getElementById("consigne").innerHTML =
+      "👆 Clique pour la question suivante";
+    majProgress();
+  }
+
+  function majProgress() {
+    const cont = document.getElementById("progress");
+    cont.innerHTML = "";
+    for (let i = 0; i < NB; i++) {
+      const dot = document.createElement("div");
+      dot.className =
+        "dot" + (i < index || (i === index && revele) ? " fait" : "");
+      cont.appendChild(dot);
+    }
+  }
+
+  function handleClick() {
+    if (termine) {
+      nouvelleSession();
+      reinitCarte();
+      afficherExo(0);
+      return;
+    }
+    if (!revele) {
+      revele = true;
+      afficherReponse(index);
+    } else {
+      index++;
+      if (index >= NB) {
+        showFin();
+        return;
+      }
+      revele = false;
+      afficherExo(index);
+    }
+  }
+
+  function showFin() {
+    termine = true;
+    document.getElementById("carte").innerHTML = `
+    <div style="font-size:3rem">🎉</div>
+    <div style="font-size:2rem;font-weight:700;color:#5533aa;text-align:center">Bravo !<br>Tu as tout vu !</div>
+  `;
+    document.getElementById("carte").classList.remove("revele");
+    document.getElementById("consigne").innerHTML =
+      "👆 Clique pour recommencer";
+    document.getElementById("compteur").textContent = "Terminé !";
+    majProgress();
+  }
+
+  function reinitCarte() {
+    document.getElementById("carte").innerHTML = `
+    <div class="gn" id="gn-affiche"></div>
+    <div class="adj-base" id="adj-affiche"></div>
+    <div class="sep" style="width:60px;height:3px;background:#e0d0ff;border-radius:4px"></div>
+    <div class="reponse-zone" id="reponse-zone" style="display:none">
+      <div class="reponse-mot" id="reponse-mot"></div>
+      <div class="justif" id="justif"></div>
+    </div>
+  `;
+  }
+
+  nouvelleSession();
+  afficherExo(0);
+</script>
